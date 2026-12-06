@@ -1,0 +1,37 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+backend/.env
+local.properties
+*.keystore
+*.jks
+
+# Android / Gradle build output
+.gradle/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local audio uploads and model/cache data
+backend/uploads/
+backend/pendant_recordings/
+.cache/
+models/
+
+# Logs
+*.log

@@ -1,0 +1,2 @@
+-keepattributes Signature,InnerClasses,EnclosingMethod
+-keepclassmembers class com.pendantmom.app.data.remote.** { *; }
