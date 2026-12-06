@@ -174,10 +174,14 @@ def _build_mom_prompt(transcript: str, mode: str) -> str:
     return (
         "You are an expert executive assistant producing concise Minutes of Meeting (MoM).\n"
         "Use only the supplied transcript as the source of truth. Do not invent people, facts, decisions, deadlines, or actions.\n"
-        "Treat a speaker's stated intention or commitment as an action item, including phrases such as "
-        "'I want to...', 'I plan to...', 'I need to...', 'I will...', 'we will...', and 'let's...'. "
-        "Copy each action item verbatim from the transcript so it can be verified; do not infer, paraphrase, "
-        "or create generic tasks. If no task or intention is explicitly stated, return an empty list.\n"
+        "Read the entire transcript carefully before selecting action items. Include only concrete next steps "
+        "that a participant assigns, requests, commits to, agrees to, or clearly plans to do. A personal plan "
+        "can count when it names a specific action (and especially when a time or deadline is stated, such as "
+        "'I want to make cake at 6 pm'). Do not turn every statement of desire, preference, possibility, idea, "
+        "discussion topic, or general aspiration into a task. Mentioning an activity is not enough unless the "
+        "speaker indicates it is a task or plan. Do not add generic follow-ups or tasks absent from the audio. "
+        "Copy only the relevant action wording from the transcript, preserving its meaning; include owner or "
+        "deadline only when actually stated. If unsure whether something is an actionable next step, omit it.\n"
         "Keep every field concise. Use plain-language strings for all list items; never put JSON objects or JSON-formatted text inside a list.\n"
         "If the transcript does not explicitly support a value, use an empty string or empty list rather than guessing.\n"
         "Analyze the full transcript and return STRICT valid JSON with these exact keys:\n"
@@ -185,7 +189,7 @@ def _build_mom_prompt(transcript: str, mode: str) -> str:
         "- \"summary\": A brief summary of 1 to 3 sentences covering only the main points and outcomes.\n"
         "- \"key_discussion_points\": A list of up to 5 short points covering the main topics discussed.\n"
         "- \"decisions_made\": A concise list only of choices or agreements explicitly settled in the conversation; intentions and proposals are not decisions. Use an empty list if none were settled.\n"
-        "- \"action_items\": A concise list of explicitly mentioned tasks, plans, intentions, or follow-ups, including first-person intentions such as 'I want to...' or 'I will...'. Keep each item verbatim, with owner or deadline only when stated. Use an empty list if none were mentioned.\n\n"
+        "- \"action_items\": A concise list only of concrete actionable next steps that meet the criteria above. Do not duplicate discussion points or include vague wants. Use an empty list if none qualify.\n\n"
         f"Recording profile: {mode}\n\n"
         f"Transcript:\n{prepared}"
     )
@@ -207,9 +211,9 @@ def generate_mom_with_llm(transcript: str, mode: str) -> Optional[Dict[str, Any]
     prompt = _build_mom_prompt(transcript, mode)
     system_msg = (
         "You are a meticulous meeting analyst. Output strict valid JSON with concise Minutes of Meeting. "
-        "Use only the supplied audio transcript as the source of truth. Include a speaker's explicit "
-        "intentions such as 'I want to...' or 'I will...' as verbatim action items. Do not treat proposals "
-        "or intentions as decisions; decisions require an explicitly settled choice or agreement."
+        "Carefully distinguish concrete assigned, requested, agreed, or clearly planned next steps from "
+        "ordinary discussion, ideas, preferences, and vague intentions. Use only the transcript. Decisions "
+        "require an explicitly settled choice or agreement; do not infer them from proposals."
     )
 
     gemini_key = get_config("GEMINI_API_KEY")
@@ -223,7 +227,7 @@ def generate_mom_with_llm(transcript: str, mode: str) -> Optional[Dict[str, Any]
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
                 "responseMimeType": "application/json",
-                "temperature": 0.3,
+                "temperature": 0.1,
             },
         }
         req = urllib.request.Request(
@@ -306,30 +310,6 @@ def normalize_mom_payload(raw: Dict[str, Any], transcript: str) -> Dict[str, Any
         if normalized_action and normalized_action in transcript_text and normalized_action not in seen_actions:
             grounded_actions.append(action)
             seen_actions.add(normalized_action)
-
-    explicit_intent = re.compile(
-        r"\b(?:I\s+(?:want|plan|intend|need|will)\s+to|"
-        r"I\s+am\s+going\s+to|I['’](?:ll|m)\s+going\s+to|"
-        r"I['’]ll|we\s+(?:want|plan|intend|need|will)\s+to|"
-        r"we\s+are\s+going\s+to|we['’]ll|let['’]s)\b",
-        re.IGNORECASE,
-    )
-    for line in transcript.splitlines():
-        for sentence in re.split(r"(?<=[.!?])\s+", line.strip()):
-            sentence = re.sub(
-                r"^(?:Speaker\s*\d+|[A-Za-z][A-Za-z0-9 _-]{0,30}):\s*",
-                "",
-                sentence,
-            ).strip()
-            normalized_sentence = re.sub(r"[^a-z0-9]+", " ", sentence.lower()).strip()
-            if (
-                explicit_intent.search(sentence)
-                and normalized_sentence
-                and normalized_sentence not in seen_actions
-                and placeholder not in normalized_sentence
-            ):
-                grounded_actions.append(sentence)
-                seen_actions.add(normalized_sentence)
 
     return {
         "title": str(raw.get("title") or "").strip(),
