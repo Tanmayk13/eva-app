@@ -317,6 +317,7 @@ def normalize_mom_payload(raw: Dict[str, Any], transcript: str) -> Dict[str, Any
 
 @app.get("/")
 @app.get("/api/health")
+@app.get("/health")
 def health() -> Any:
     return jsonify({
         "status": "ok",
