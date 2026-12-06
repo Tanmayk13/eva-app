@@ -391,7 +391,7 @@ fun SettingsScreen(
                     ) {
                         Text("Server, SoftAP & Email Config", style = MaterialTheme.typography.subtitle1)
                         Text(
-                            "Run backend/app.py on your computer, then point Flask Server Base URL to http://10.0.2.2:5000 (emulator) or http://<PC-LAN-IP>:5000 (physical phone).",
+                            "Eva's hosted backend is preconfigured. Change the URL only if you want to use a different server.",
                             style = MaterialTheme.typography.caption
                         )
                         OutlinedTextField(

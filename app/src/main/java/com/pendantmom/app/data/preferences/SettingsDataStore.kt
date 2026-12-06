@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "pendant_settings")
+private const val DEFAULT_FLASK_BASE_URL = "https://eva-app-sltl.onrender.com"
+private const val LEGACY_FLASK_BASE_URL = "http://192.168.1.15:5000"
 
 enum class ThemeMode(val label: String) {
     SYSTEM("System"),
@@ -20,7 +22,7 @@ enum class ThemeMode(val label: String) {
 }
 
 data class AppSettings(
-    val flaskBaseUrl: String = "http://192.168.1.15:5000",
+    val flaskBaseUrl: String = DEFAULT_FLASK_BASE_URL,
     val emailSignature: String = "Sent via Eva Wearable",
     val autoClearAfterSync: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -60,6 +62,7 @@ class SettingsDataStore(private val context: Context) {
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
+        val savedFlaskBaseUrl = prefs[Keys.FLASK_BASE_URL]?.trim()?.trimEnd('/')
         val modeName = prefs[Keys.RECORDING_MODE] ?: RecordingMode.FORMAL_MEETING.name
         val savedTheme = prefs[Keys.THEME_MODE]
         val resolvedTheme = if (savedTheme != null) {
@@ -72,7 +75,13 @@ class SettingsDataStore(private val context: Context) {
             }
         }
         AppSettings(
-            flaskBaseUrl = prefs[Keys.FLASK_BASE_URL] ?: "http://192.168.1.15:5000",
+            flaskBaseUrl = if (savedFlaskBaseUrl.isNullOrBlank() ||
+                savedFlaskBaseUrl == LEGACY_FLASK_BASE_URL
+            ) {
+                DEFAULT_FLASK_BASE_URL
+            } else {
+                savedFlaskBaseUrl
+            },
             emailSignature = prefs[Keys.EMAIL_SIGNATURE] ?: "Sent via Eva Wearable",
             autoClearAfterSync = prefs[Keys.AUTO_CLEAR] ?: true,
             themeMode = resolvedTheme,

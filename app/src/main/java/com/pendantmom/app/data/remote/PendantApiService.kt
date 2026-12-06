@@ -57,7 +57,7 @@ interface PendantApiService {
                 .build()
 
             return Retrofit.Builder()
-                .baseUrl("http://192.168.1.15:5000/")
+                .baseUrl("https://eva-app-sltl.onrender.com/")
                 .client(client)
                 .addConverterFactory(GsonConverterFactory.create())
                 .build()
